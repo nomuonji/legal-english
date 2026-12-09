@@ -4,7 +4,11 @@
 //   node scripts/shorts/queue.mjs complete <id> <videoId> -> move queue/<id>.json to published/ with the video id
 import fs from 'node:fs';
 const Q='shorts/queue', P='shorts/published';
-const queued=()=>fs.readdirSync(Q).filter(f=>f.endsWith('.json')).map(f=>{
+const queueFiles=()=>{
+  try { return fs.readdirSync(Q); }
+  catch(error) { if(error.code==='ENOENT') return []; throw error; }
+};
+const queued=()=>queueFiles().filter(f=>f.endsWith('.json')).map(f=>{
   const s=JSON.parse(fs.readFileSync(`${Q}/${f}`,'utf8'));
   return {id:f.replace(/\.json$/,''),queuedAt:s.queuedAt??'9999'};
 }).sort((a,b)=>a.queuedAt.localeCompare(b.queuedAt)||a.id.localeCompare(b.id));

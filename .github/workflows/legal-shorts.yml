@@ -23,7 +23,7 @@ jobs:
         with:
           fetch-depth: 0
       - name: Check pre-upload gate regressions (no rendering or upload)
-        run: node --test scripts/shorts/gate.test.mjs
+        run: node --test scripts/shorts/gate.test.mjs scripts/shorts/queue.test.mjs
       - id: ids
         env:
           ONLY: ${{ inputs.short }}

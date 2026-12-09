@@ -14,9 +14,12 @@ if (!video || video.width !== 1080 || video.height !== 1920) problems.push('not 
 if (!audio) problems.push('no audio stream');
 if (!(seconds > 10 && seconds <= 120)) problems.push(`duration ${seconds.toFixed(1)}s outside 10-120s`);
 // Silent or clipped audio means voice synthesis or mixing failed.
-const vd = spawnSync('ffmpeg', ['-hide_banner', '-i', `${dir}/video.mp4`, '-af', 'volumedetect', '-f', 'null', '-'], {encoding: 'utf8'}).stderr;
+const measurement = spawnSync('ffmpeg', ['-hide_banner', '-i', `${dir}/video.mp4`, '-af', 'volumedetect', '-f', 'null', '-'], {encoding: 'utf8'});
+if (measurement.error || measurement.status !== 0 || measurement.signal) problems.push('audio measurement failed');
+const vd = measurement.stderr ?? '';
 const mean = Number(/mean_volume: (-?[\d.]+) dB/.exec(vd)?.[1]);
 const max = Number(/max_volume: (-?[\d.]+) dB/.exec(vd)?.[1]);
+if (!Number.isFinite(mean) || !Number.isFinite(max)) problems.push('audio measurement incomplete');
 if (!(mean > -40)) problems.push(`audio too quiet (mean ${mean} dB)`);
 if (max >= 0) problems.push(`audio clipping (max ${max} dB)`);
 fs.writeFileSync(`${dir}/gate.json`, JSON.stringify({id, seconds, width: video?.width, height: video?.height, meanVolumeDb: mean, maxVolumeDb: max, passed: !problems.length, problems}, null, 2));
